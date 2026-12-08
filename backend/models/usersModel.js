@@ -32,6 +32,7 @@ const UserSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    image: String,
     userCode: {
       type: String,
       default: randomCode(),
@@ -47,6 +48,18 @@ const UserSchema = new mongoose.Schema(
     verified: {
       type: Boolean,
       default: false,
+    },
+    lastEditedBy: {
+      type: String,
+      enum: ["admin", "user"],
+    },
+    test: {
+      type: Boolean,
+      default: false,
+    },
+    lastClearAllNotifications: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true },

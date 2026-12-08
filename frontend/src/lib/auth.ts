@@ -129,7 +129,7 @@ export const auth = betterAuth({
       birthdate: {
         type: "string",
         required: false,
-        input: true,
+        input: false,
       },
       dateOfBirth: {
         type: "date",
@@ -171,6 +171,18 @@ export const auth = betterAuth({
         defaultValue: true,
         input: true,
       },
+      lastEditedBy: {
+        type: "string",
+        required: false,
+        input: false,
+        defaultValue: "user",
+      },
+      test: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: true,
+      },
     },
   },
   databaseHooks: {
@@ -178,6 +190,42 @@ export const auth = betterAuth({
       create: {
         after: async (user: { id: string }) => {
           await notifyAdminsOfNewAccount(user?.id);
+        },
+      },
+      update: {
+        before: async (data, context) => {
+          const profileFields = [
+            "name",
+            "email",
+            "username",
+            "phone",
+            "matricule",
+            "passport",
+            "algerianId",
+            "country",
+            "dateOfBirth",
+            "course",
+            "language",
+            "gender",
+            "verified",
+            "left",
+            "deleted",
+          ];
+          const touchesProfile = profileFields.some((field) =>
+            Object.prototype.hasOwnProperty.call(data, field),
+          );
+          if (!touchesProfile) return;
+
+          const actor = context?.context?.session?.user;
+          if (!actor?.id) return;
+
+          const editedBy = String(actor.role || "")
+            .split(",")
+            .includes("admin")
+            ? "admin"
+            : "user";
+
+          return { data: { ...data, lastEditedBy: editedBy } };
         },
       },
     },
