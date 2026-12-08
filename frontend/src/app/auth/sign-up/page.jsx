@@ -15,7 +15,8 @@ import { LoaderCircle } from "lucide-react";
 
 const SignUpPage = () => {
   const router = useRouter();
-  const [name, setName] = useState("");
+  const [surname, setSurname] = useState("");
+  const [givenName, setGivenName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rePassword, setRePassword] = useState("");
@@ -24,8 +25,14 @@ const SignUpPage = () => {
   // handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (name.length < 3) {
-      toast("Username too short!");
+    const trimmedSurname = surname.trim();
+    const trimmedGivenName = givenName.trim();
+    if (!trimmedSurname) {
+      toast("Surname is required!");
+      return;
+    }
+    if (!trimmedGivenName) {
+      toast("Given name is required!");
       return;
     }
     if (password.length < 6) {
@@ -41,8 +48,8 @@ const SignUpPage = () => {
       {
         email,
         password,
-        name,
-        username: name.replaceAll(" ", ""),
+        name: `${trimmedGivenName} ${trimmedSurname}`,
+        username: `${trimmedSurname}.${trimmedGivenName}`.replaceAll(" ", ""),
         callbackURL: "/",
       },
       {
@@ -99,15 +106,29 @@ const SignUpPage = () => {
         </h1>
         <h3 className="h3 pb-8 px-8">Create account</h3>
         <form onSubmit={handleSubmit} className="flex px-10 flex-col gap-10">
-          <div className="username">
-            <Label className="mb-2" htmlFor="username">
-              Username
+          <div className="surname">
+            <Label className="mb-2" htmlFor="surname">
+              Surname
             </Label>
             <Input
-              id="username"
+              id="surname"
               type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={surname}
+              onChange={(e) => setSurname(e.target.value)}
+              disabled={isSubmitting}
+              required
+              className="text-white rounded-xl border-none bg-[#0003] disabled:opacity-60 disabled:cursor-not-allowed"
+            />
+          </div>
+          <div className="given-name">
+            <Label className="mb-2" htmlFor="given-name">
+              Given name
+            </Label>
+            <Input
+              id="given-name"
+              type="text"
+              value={givenName}
+              onChange={(e) => setGivenName(e.target.value)}
               disabled={isSubmitting}
               required
               className="text-white rounded-xl border-none bg-[#0003] disabled:opacity-60 disabled:cursor-not-allowed"
