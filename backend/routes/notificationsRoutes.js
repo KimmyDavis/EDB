@@ -11,6 +11,7 @@ import {
   dispatchToAll,
 } from "../utils/pushHelper.js";
 import { logEvents } from "../middleware/logger.js";
+import { runDailyDigest } from "../utils/dailyDigest.js";
 
 const router = express.Router();
 
@@ -176,6 +177,35 @@ const announceAccountPending = async (req, res) => {
 
 // public route (auth handled inside) - must be registered before checkJwt
 router.post("/account-pending", announceAccountPending);
+
+/*
+POST /notifications/daily
+cron-only endpoint (guarded by a shared secret header) that runs the daily
+digest of birthday, event, mass and scripture notifications.
+*/
+const runDaily = async (req, res) => {
+  const expected = process.env.CRON_SECRET;
+  const provided =
+    req.headers["x-cron-secret"] || req.headers["X-Cron-Secret"];
+  if (!expected || provided !== expected) {
+    return res.status(401).json({ message: "Unauthorized." });
+  }
+
+  try {
+    const summary = await runDailyDigest();
+    return res.status(200).json({ message: "Daily digest sent.", summary });
+  } catch (error) {
+    logEvents(
+      `daily digest failed: ${error?.message || error}`,
+      "pushLog.log",
+    );
+    return res
+      .status(500)
+      .json({ message: error?.message || "Daily digest failed." });
+  }
+};
+
+router.post("/daily", runDaily);
 
 router.use(checkJwt);
 
