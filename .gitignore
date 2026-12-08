@@ -1,0 +1,22 @@
+# local "trash" for removed files (project rule: never delete, move here)
+/trash
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# env
+.env
+.env.local
+.env.*.local
+*.env
+
+# logs
+*.log
+
+# date-of-birth audit/migration artifacts (contain PII)
+backend/scripts/date-of-birth-audit.csv
+backend/scripts/date-of-birth-backup.json
+backend/scripts/date-of-birth-migration-backup.json
