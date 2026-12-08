@@ -8,7 +8,7 @@ export default function WordOfTheDayCard({ entry }) {
   if (!entry) return null;
 
   return (
-    <Card className="max-w-2xl bg-[#fff5] border-theme-gold/30">
+    <Card className="relative max-w-2xl bg-[#fff5] border-theme-gold/30">
       <CardContent className="space-y-3">
         <div className="flex items-center gap-2">
           <BookOpen className="h-5 w-5 text-theme-gold" />
@@ -39,6 +39,9 @@ export default function WordOfTheDayCard({ entry }) {
           </div>
         )}
       </CardContent>
+      <span className="pointer-events-none absolute bottom-1.5 right-3 text-[10px] font-semibold tracking-wide text-theme-gold">
+        EDB
+      </span>
     </Card>
   );
 }
