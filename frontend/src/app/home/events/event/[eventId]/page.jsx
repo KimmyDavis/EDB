@@ -9,10 +9,12 @@ import { authClient } from "@/lib/authClient";
 import { canAccessRole } from "@/lib/roles";
 import { hasRequiredProfileInfo } from "@/constants/required-profile-info";
 import { getDisplayDescription } from "@/lib/eventDescription";
+import FootageLinkIcon from "@/components/eventsComponents/FootageLinkIcon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import EventShare from "@/components/eventsComponents/EventShare";
 import AdminContactList from "@/components/eventsComponents/AdminContactList";
+import { currentTimeMs } from "@/lib/date";
 
 const formatDate = (dateString) => {
   if (!dateString) return "N/A";
@@ -26,6 +28,11 @@ const formatDate = (dateString) => {
   } catch {
     return dateString;
   }
+};
+
+const isPastEvent = (event) => {
+  if (!event?.date) return false;
+  return new Date(event.date).getTime() < currentTimeMs();
 };
 
 const AuthNotice = ({ state }) => {
@@ -302,6 +309,30 @@ const EventDetailsPage = ({ params }) => {
                   </p>
                 </div>
               )}
+
+              {Array.isArray(event.footage) &&
+                event.footage.filter(Boolean).length > 0 && (
+                  <div className="mt-4 border-t border-slate-200 pt-4">
+                    <p className="font-semibold text-slate-700">Footage</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {event.footage.filter(Boolean).map((url) => (
+                        <a
+                          key={url}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex min-w-0 items-center gap-1.5 rounded-full border border-theme-gold/40 bg-white/70 px-3 py-1 text-sm text-slate-800 hover:underline"
+                        >
+                          <FootageLinkIcon
+                            url={url}
+                            className="h-4 w-4 shrink-0 text-theme-gold"
+                          />
+                          <span className="max-w-[16rem] truncate">{url}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
             </CardContent>
 
             {isAuthorized && (
@@ -335,16 +366,29 @@ const EventDetailsPage = ({ params }) => {
                             );
                           }
                         }}
-                        disabled={!isParticipant(event) && !canJoin(event)}
+                        disabled={
+                          isPastEvent(event) ||
+                          (!isParticipant(event) && !canJoin(event))
+                        }
                         className={
-                          isParticipant(event)
-                            ? "bg-red-50 text-red-600 hover:bg-red-100"
-                            : "bg-green-50 text-green-600 hover:bg-green-100"
+                          isPastEvent(event)
+                            ? "bg-slate-100 text-slate-500 cursor-not-allowed"
+                            : isParticipant(event)
+                              ? "bg-red-50 text-red-600 hover:bg-red-100"
+                              : "bg-green-50 text-green-600 hover:bg-green-100"
                         }
                       >
-                        {isParticipant(event) ? "Leave Event" : "Join Event"}
+                        {isPastEvent(event)
+                          ? isParticipant(event)
+                            ? "Attended"
+                            : "Event ended"
+                          : isParticipant(event)
+                            ? "Leave Event"
+                            : "Join Event"}
                       </Button>
-                      {!isParticipant(event) && !canJoin(event) && (
+                      {!isPastEvent(event) &&
+                        !isParticipant(event) &&
+                        !canJoin(event) && (
                         <p className="text-sm text-red-600 flex items-center">
                           Registration closed or full
                         </p>
@@ -364,8 +408,12 @@ const EventDetailsPage = ({ params }) => {
                   }`}
                 >
                   {isParticipant(event)
-                    ? "You're attending. 🥳"
-                    : 'Click "join" to subscribe to this event.'}
+                    ? isPastEvent(event)
+                      ? "You attended. 🥳"
+                      : "You're attending. 🥳"
+                    : isPastEvent(event)
+                      ? "This event has already taken place."
+                      : 'Click "join" to subscribe to this event.'}
                 </div>
               </>
             )}

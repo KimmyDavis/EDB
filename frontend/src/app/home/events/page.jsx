@@ -18,6 +18,12 @@ import { authClient } from "@/lib/authClient";
 import { canAccessRole } from "@/lib/roles";
 import { hasRequiredProfileInfo } from "@/constants/required-profile-info";
 import { getDisplayDescription } from "@/lib/eventDescription";
+import { currentTimeMs } from "@/lib/date";
+
+const isPastEvent = (event) => {
+  if (!event?.date) return false;
+  return new Date(event.date).getTime() < currentTimeMs();
+};
 
 const EventsPage = () => {
   const router = useRouter();
@@ -309,8 +315,12 @@ const EventsPage = () => {
                             }
                           >
                             {isParticipant(event)
-                              ? "You are participating"
-                              : "You are not participating"}
+                              ? isPastEvent(event)
+                                ? "You attended"
+                                : "You are participating"
+                              : isPastEvent(event)
+                                ? "You did not attend"
+                                : "You are not participating"}
                           </span>
                         )}
                       </div>
@@ -400,20 +410,33 @@ const EventsPage = () => {
                         <Button
                           size="sm"
                           onClick={() => joinOrLeave(event)}
-                          disabled={!isParticipant(event) && !canJoin(event)}
+                          disabled={
+                            isPastEvent(event) ||
+                            (!isParticipant(event) && !canJoin(event))
+                          }
                           className={
-                            isParticipant(event)
-                              ? "bg-red-50 text-red-600 hover:bg-red-100"
-                              : "bg-green-50 text-green-600 hover:bg-green-100"
+                            isPastEvent(event)
+                              ? "bg-slate-100 text-slate-500 cursor-not-allowed"
+                              : isParticipant(event)
+                                ? "bg-red-50 text-red-600 hover:bg-red-100"
+                                : "bg-green-50 text-green-600 hover:bg-green-100"
                           }
                         >
-                          {isParticipant(event) ? "Leave" : "Join"}
+                          {isPastEvent(event)
+                            ? isParticipant(event)
+                              ? "Attended"
+                              : "Event ended"
+                            : isParticipant(event)
+                              ? "Leave"
+                              : "Join"}
                         </Button>
-                        {!isParticipant(event) && !canJoin(event) && (
-                          <p className="text-xs text-red-500 mt-1">
-                            Registration closed or full
-                          </p>
-                        )}
+                        {!isPastEvent(event) &&
+                          !isParticipant(event) &&
+                          !canJoin(event) && (
+                            <p className="text-xs text-red-500 mt-1">
+                              Registration closed or full
+                            </p>
+                          )}
                       </>
                     )}
 

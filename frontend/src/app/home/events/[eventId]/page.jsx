@@ -14,6 +14,7 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import { getDisplayDescription } from "@/lib/eventDescription";
+import EventFootageField from "@/components/eventsComponents/EventFootageField";
 import {
   Dialog,
   DialogContent,
@@ -232,6 +233,11 @@ const EventDetailsPage = ({ params }) => {
                     </p>
                   </div>
                 )}
+
+                <EventFootageField
+                  eventId={eventId}
+                  footage={event.footage}
+                />
               </CardContent>
             </Card>
 
