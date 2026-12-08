@@ -1,6 +1,7 @@
 import webpush from "web-push";
 import { Subscription } from "../models/subscriptionModel.js";
 import { User } from "../models/usersModel.js";
+import { Notification } from "../models/notificationModel.js";
 import { logEvents } from "../middleware/logger.js";
 
 const DEFAULT_BADGE = `${
@@ -118,16 +119,58 @@ const sendToSubscriptions = async (subscriptionDocs, notificationOptions) => {
 };
 
 /*
+persistOnce
+receives: the notification payload and an audience descriptor.
+does: stores ONE notification document (shared by all recipients). Read/dismiss
+      state lives separately in NotificationState. Never throws into the caller.
+returns: the created notification id (or null).
+*/
+const persistOnce = async (notificationOptions = {}, audience = {}) => {
+  const payload = {
+    title: notificationOptions.title || "Eglise de Boumerdes",
+    body: notificationOptions.body || "",
+    image: notificationOptions.image || "",
+    url: notificationOptions.data?.url || "",
+    tag: notificationOptions.tag || "",
+    audience: audience.audience || "all",
+    audienceUserIds: audience.audienceUserIds || [],
+    audienceRoles: audience.audienceRoles || [],
+  };
+
+  try {
+    const notification = await Notification.create(payload);
+    return notification._id;
+  } catch (error) {
+    logEvents(
+      `notification persist failed: ${error?.message || error}`,
+      "pushLog.log",
+    );
+    return null;
+  }
+};
+
+/*
 dispatchToUserIds
 receives: an array of user ids, plus all the attributes of the notification.
-does: sends the notification to every active device bound to those users.
+does: stores one notification targeted at those users and sends the push to
+      every active device bound to them.
 */
-const dispatchToUserIds = async (userIds, notificationOptions) => {
+const pushToUsers = async (userIds, notificationOptions) => {
+  const ids = [...new Set((userIds || []).map(String))].filter(Boolean);
   const subscriptions = await Subscription.find({
-    userId: { $in: userIds },
+    userId: { $in: ids },
     active: true,
   }).lean();
   return sendToSubscriptions(subscriptions, notificationOptions);
+};
+
+const dispatchToUserIds = async (userIds, notificationOptions) => {
+  const ids = [...new Set((userIds || []).map(String))].filter(Boolean);
+  await persistOnce(notificationOptions, {
+    audience: "users",
+    audienceUserIds: ids,
+  });
+  return pushToUsers(ids, notificationOptions);
 };
 
 /*
@@ -147,7 +190,11 @@ does: sends the notification to every device belonging to users of that role.
 */
 const dispatchToRole = async (role, notificationOptions) => {
   const users = await User.find({ role }).select("_id").lean();
-  return dispatchToUserIds(
+  await persistOnce(notificationOptions, {
+    audience: "roles",
+    audienceRoles: [role],
+  });
+  return pushToUsers(
     users.map((user) => user._id),
     notificationOptions,
   );
@@ -158,7 +205,10 @@ dispatchToMany
 receives: { userIds?, roles? } and all the attributes of the notification.
 does: resolves the target users/devices and sends the notification.
 */
-const dispatchToMany = async ({ userIds = [], roles = [] }, notificationOptions) => {
+const dispatchToMany = async (
+  { userIds = [], roles = [] },
+  notificationOptions,
+) => {
   const ids = new Set(userIds.map(String));
 
   if (roles.length) {
@@ -168,16 +218,22 @@ const dispatchToMany = async ({ userIds = [], roles = [] }, notificationOptions)
     users.forEach((user) => ids.add(String(user._id)));
   }
 
-  return dispatchToUserIds([...ids], notificationOptions);
+  await persistOnce(notificationOptions, {
+    audience: roles.length ? "roles" : "users",
+    audienceUserIds: [...ids],
+    audienceRoles: roles,
+  });
+  return pushToUsers([...ids], notificationOptions);
 };
 
 /*
 dispatchToAll
 receives: all the attributes of the notification.
-does: sends the notification to every active subscription.
+does: stores one notification for everyone and pushes to every active device.
 */
 const dispatchToAll = async (notificationOptions) => {
   const subscriptions = await Subscription.find({ active: true }).lean();
+  await persistOnce(notificationOptions, { audience: "all" });
   return sendToSubscriptions(subscriptions, notificationOptions);
 };
 
