@@ -48,3 +48,40 @@ export const uploadImageFromClient = async ({
   }
   return payload;
 };
+
+const MAX_AVATAR_INPUT_BYTES = 15 * 1024 * 1024;
+
+/*
+uploadAvatarFromClient
+receives: { file, signal }.
+does: validates the file is an image under 15MB, posts it to the backend
+      avatar route (square crop + recursive compression to < 1MB happens
+      server-side).
+returns: { url, pathname, size, contentType, originalSize, compressed, cropped }
+*/
+export const uploadAvatarFromClient = async ({ file, signal } = {}) => {
+  if (!file) throw new Error("A file is required.");
+  if (!file.type?.startsWith("image/")) {
+    throw new Error("Please choose an image file.");
+  }
+  if (file.size > MAX_AVATAR_INPUT_BYTES) {
+    throw new Error("Image is too large. Please choose a file under 15MB.");
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${API_URL}/uploads/avatar`, {
+    method: "POST",
+    headers: await authorizedHeaders(),
+    credentials: "include",
+    body: formData,
+    signal,
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload?.message || "Failed to upload avatar.");
+  }
+  return payload;
+};

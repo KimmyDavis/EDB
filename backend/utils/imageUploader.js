@@ -149,11 +149,22 @@ returns: { buffer, contentType }
 */
 const cropToAspect = async (sourceBuffer, crop) => {
   const ratio = parseAspectRatio(crop?.aspectRatio);
+  const metadata = await probeImage(sourceBuffer);
+
+  // No aspect ratio supplied -> resize-only (preserve aspect, cap width).
   if (!ratio) {
-    throw new Error('crop.aspectRatio must be like "3:1", 3, or { width, height }.');
+    const targetWidth = Math.min(
+      Number(crop?.width) > 0 ? Number(crop.width) : metadata.width,
+      metadata.width,
+    );
+    const buffer = await sharp(sourceBuffer)
+      .rotate()
+      .resize({ width: targetWidth, withoutEnlargement: true })
+      .jpeg({ quality: 90, mozjpeg: true })
+      .toBuffer();
+    return { buffer, contentType: "image/jpeg" };
   }
 
-  const metadata = await probeImage(sourceBuffer);
   const targetWidth = Math.min(
     Number(crop?.width) > 0 ? Number(crop.width) : metadata.width,
     metadata.width,

@@ -13,12 +13,15 @@ export const eventsApiSlice = apiSlice.injectEndpoints({
         code,
         theme,
         populateUsers,
+        participantId,
       }) => ({
         url: `/events?eventId=${eventId || ""}&title=${title || ""}&startDate=${
           startDate || ""
         }&endDate=${endDate || ""}&date=${date || ""}&venue=${venue || ""}&code=${
           code || ""
-        }&theme=${theme || ""}&populateUsers=${populateUsers || ""}`,
+        }&theme=${theme || ""}&populateUsers=${populateUsers || ""}&participantId=${
+          participantId || ""
+        }`,
         method: "GET",
       }),
       keepUnusedDataFor: 3 * 60 * 60,

@@ -9,6 +9,7 @@ const router = express.Router();
 
 const EDITOR_ROLES = ["admin", "liturgy", "media"];
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // hard cap on the incoming file
+const AVATAR_MAX_BYTES = 1024 * 1024; // 1MB output budget for avatars
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -92,5 +93,46 @@ const uploadImageHandler = async (req, res) => {
 
 router.use(checkJwt);
 router.post("/image", upload.single("file"), uploadImageHandler);
+
+/*
+POST /uploads/avatar
+multipart/form-data with a single `file` (any authenticated user).
+Crops to a square, then recursively compresses to < 1MB and stores it in the
+"avatars" folder. The byte budget is fixed server-side; clients cannot raise it.
+returns: { url, pathname, size, contentType, originalSize, compressed, cropped }
+*/
+const uploadAvatarHandler = async (req, res) => {
+  const userId = getUserId(req);
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+    return res.status(401).json({ message: "Unauthorized." });
+  }
+
+  if (!req.file) {
+    return res.status(400).json({ message: "An image file is required." });
+  }
+  if (!req.file.mimetype?.startsWith("image/")) {
+    return res.status(400).json({ message: "Only image files are allowed." });
+  }
+
+  try {
+    const result = await uploadImage(
+      { buffer: req.file.buffer, mimetype: req.file.mimetype },
+      {
+        maxSize: AVATAR_MAX_BYTES,
+        folder: "avatars",
+        fileName: `${userId}.jpg`,
+        crop: { aspectRatio: "1:1", width: 512 },
+        allowOverwrite: true,
+      },
+    );
+    return res.status(201).json(result);
+  } catch (error) {
+    return res
+      .status(400)
+      .json({ message: error.message || "Failed to upload avatar." });
+  }
+};
+
+router.post("/avatar", upload.single("file"), uploadAvatarHandler);
 
 export default router;
