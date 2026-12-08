@@ -10,7 +10,15 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       keepUnusedDataFor: 5 * 60,
       providesTags: () => [{ type: "Users", id: "ADMINS" }],
     }),
+    queryRealUsers: builder.query({
+      query: () => ({
+        url: `/users?test=false`,
+        method: "GET",
+      }),
+      keepUnusedDataFor: 5 * 60,
+      providesTags: () => [{ type: "Users", id: "REAL" }],
+    }),
   }),
 });
 
-export const { useQueryAdminsQuery } = usersApiSlice;
+export const { useQueryAdminsQuery, useQueryRealUsersQuery } = usersApiSlice;
