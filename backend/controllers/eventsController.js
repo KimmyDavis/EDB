@@ -51,10 +51,7 @@ const PARTICIPANT_FIELDS = [
 const formatCellValue = (value) => {
   if (value === undefined || value === null) return "N/A";
   if (value instanceof Date)
-    return new Date(value.getTime() + 60 * 60 * 1000).toLocaleDateString(
-      "en-GB",
-      { timeZone: "UTC" },
-    );
+    return value.toLocaleDateString("en-GB", { timeZone: "UTC" });
   return String(value);
 };
 
@@ -137,6 +134,7 @@ const getEvents = async (req, res) => {
     code,
     theme,
     populateUsers,
+    participantId,
   } = req.query;
   const shouldPopulateUsers = [true, "true", "1", 1].includes(populateUsers);
 
@@ -171,6 +169,12 @@ const getEvents = async (req, res) => {
   if (venue) query.venue = { $regex: venue, $options: "i" };
   if (code) query.eventCode = code;
   if (theme) query.theme = theme;
+  if (participantId) {
+    if (!mongoose.Types.ObjectId.isValid(participantId)) {
+      return res.status(400).json({ message: "Invalid participant id." });
+    }
+    query.participants = new mongoose.Types.ObjectId(participantId);
+  }
   if (date) {
     query.date = new Date(date);
   } else if (startDate || endDate) {
