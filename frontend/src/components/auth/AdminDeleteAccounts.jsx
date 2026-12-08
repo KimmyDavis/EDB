@@ -15,20 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000;
-
-const getUpdatedTime = (user) => {
-  const date = user?.updatedAt ? new Date(user.updatedAt) : null;
-  const time = date?.getTime?.() || NaN;
-  return Number.isFinite(time) ? time : null;
-};
-
-const isDeletionEligible = (user) => {
-  const updatedTime = getUpdatedTime(user);
-  if (!updatedTime) return false;
-  return Date.now() - updatedTime >= WEEK_IN_MS && !user?.emailVerified;
-};
+import { isDeletionEligible } from "@/lib/admin-user-rules";
 
 export default function AdminDeleteAccounts({
   users,

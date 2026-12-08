@@ -59,7 +59,8 @@ const queryUsers = async (req, res) => {
     role,
     left,
     deleted,
-    verified
+    verified,
+    test,
   } = req.query;
   const searchFields = [
     "id",
@@ -77,8 +78,12 @@ const queryUsers = async (req, res) => {
     "left",
     "deleted",
     "verified",
+    "test",
   ];
-  if (!searchFields.some((field) => req.query[field] !== undefined)) {
+  const hasSearchParam = searchFields.some(
+    (field) => req.query[field] !== undefined,
+  );
+  if (!hasSearchParam) {
     return res
       .status(400)
       .json({ message: "Please provide atleast one search parameter." });
@@ -95,9 +100,16 @@ const queryUsers = async (req, res) => {
   }
   const query = {};
   for (const field of searchFields) {
+    if (field === "test") continue;
     if (req.query[field] !== undefined) {
       query[field] = req.query[field];
     }
+  }
+  if (test !== undefined) {
+    // `?test=false` must also include legacy accounts that predate the field,
+    // so match "not true" rather than strictly false.
+    query.test =
+      test === "true" || test === true ? true : { $ne: true };
   }
   const users = await User.find(query).select("-password").lean();
   if (!users.length) {

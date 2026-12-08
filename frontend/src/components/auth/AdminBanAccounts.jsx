@@ -7,13 +7,7 @@ import { authClient } from "@/lib/authClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-
-const getRole = (user) => {
-  const roleValue = user?.role;
-  if (Array.isArray(roleValue)) return roleValue[0] || "user";
-  if (typeof roleValue === "string") return roleValue.split(",")[0] || "user";
-  return "user";
-};
+import { getUserRole } from "@/lib/admin-user-rules";
 
 export default function AdminBanAccounts({ users, onUserUpdated }) {
   const [search, setSearch] = useState("");
@@ -24,7 +18,7 @@ export default function AdminBanAccounts({ users, onUserUpdated }) {
   const bannableUsers = useMemo(() => {
     const term = search.trim().toLowerCase();
     const list = (users || []).filter(
-      (user) => getRole(user) === "user" && !user?.banned,
+      (user) => getUserRole(user) === "user" && !user?.banned,
     );
     if (!term) return list;
 

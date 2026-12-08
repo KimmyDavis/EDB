@@ -14,22 +14,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getUserRole } from "@/lib/admin-user-rules";
 
 const ROLE_OPTIONS = ["admin", "user", "liturgy", "media"];
-
-const getRole = (user) => {
-  const roleValue = user?.role;
-  if (Array.isArray(roleValue)) return roleValue[0] || "user";
-  if (typeof roleValue === "string") return roleValue.split(",")[0] || "user";
-  return "user";
-};
 
 const countRoles = (users, targetUserId, targetRole) => {
   let adminCount = 0;
   let elevatedCount = 0;
 
   for (const user of users || []) {
-    const nextRole = user?.id === targetUserId ? targetRole : getRole(user);
+    const nextRole = user?.id === targetUserId ? targetRole : getUserRole(user);
     if (nextRole === "admin") adminCount += 1;
     if (nextRole !== "user") elevatedCount += 1;
   }
@@ -69,7 +63,7 @@ export default function AdminManageRoles({
 
   const handleApplyRole = async (user) => {
     const userId = user?.id;
-    const currentRole = getRole(user);
+    const currentRole = getUserRole(user);
     const nextRole = roleDrafts[userId] || currentRole;
 
     if (nextRole === currentRole) {
@@ -146,7 +140,7 @@ export default function AdminManageRoles({
             {filteredUsers.map((user) => {
               const uid = user?.id;
               const isUpdating = updatingUserId === uid;
-              const currentRole = getRole(user);
+              const currentRole = getUserRole(user);
               const selectedRole = roleDrafts[uid] || currentRole;
 
               return (
