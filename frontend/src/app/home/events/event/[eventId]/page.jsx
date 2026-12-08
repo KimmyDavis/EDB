@@ -232,15 +232,6 @@ const EventDetailsPage = ({ params }) => {
       />
 
       <div className="relative z-10 max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">Event Details</h1>
-            <p className="text-sm text-slate-700 mt-1">
-              View and join event information.
-            </p>
-          </div>
-        </div>
-
         {authState !== "loading" && authState !== "authorized" && (
           <AuthNotice state={authState} />
         )}

@@ -93,16 +93,7 @@ const Mass = () => {
 
       <div className="relative z-10">
         <div className="max-w-6xl mx-auto mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">Masses</h1>
-              <p className="text-sm text-slate-700 mt-1">
-                {canManageMasses
-                  ? "Manage and preview all masses"
-                  : "Browse available masses"}
-              </p>
-            </div>
-
+          <div className="flex justify-end items-center mb-6">
             {canManageMasses && (
               <Button
                 onClick={() => router.push("/home/mass/mass-editor/new")}

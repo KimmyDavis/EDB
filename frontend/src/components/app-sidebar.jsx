@@ -19,13 +19,17 @@ import { Button } from "./ui/button";
 import { useRouter, usePathname } from "next/navigation";
 import { authClient } from "@/lib/authClient";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Tent } from "lucide-react";
 import { Building } from "lucide-react";
-import { UserCheck } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
+import { Cake } from "lucide-react";
+import { Bell } from "lucide-react";
 import usePublicRoute from "@/hooks/use-public-route";
+import useUnreadNotifications from "@/hooks/use-unread-notifications";
 import { PwaInstallButton } from "./PwaInstallButton";
 import { canAccessRole } from "@/lib/roles";
+import { ADMIN_HUB_PATH } from "@/constants/admin-actions";
 
 const endpoints = [
   {
@@ -71,9 +75,15 @@ const endpoints = [
     role: "media",
   },
   {
+    title: "Birthdays",
+    path: "/home/birthdays",
+    icon: <Cake />,
+    role: "media",
+  },
+  {
     title: "Admin Actions",
-    path: "/auth/admin-actions",
-    icon: <UserCheck />,
+    path: ADMIN_HUB_PATH,
+    icon: <LayoutDashboard />,
     role: "admin",
   },
 ];
@@ -88,6 +98,20 @@ export function AppSidebar() {
   const hasSession = !!data?.session;
   const { user } = data || {};
   const userRole = user?.role;
+  const { hasUnread } = useUnreadNotifications({
+    enabled: hasSession && !isPublicRoute,
+  });
+
+  const activePath = useMemo(() => {
+    const matches = endpoints.filter((endp) =>
+      endp.path === "/home/"
+        ? pathname === "/home" || pathname === "/home/"
+        : pathname === endp.path || pathname.startsWith(`${endp.path}/`),
+    );
+    return (
+      matches.sort((a, b) => b.path.length - a.path.length)[0]?.path ?? null
+    );
+  }, [pathname]);
 
   if (isPublicRoute && (isPending || !hasSession)) return null;
   if (/^\/home\/mass\/[^/]+\/projector-view\/?$/.test(pathname)) return null;
@@ -122,7 +146,20 @@ export function AppSidebar() {
       className="bg-theme-cream px-0"
     >
       <SidebarHeader className="bg-theme-cream">
-        <h1 className="h1 font-bold text-xl text-theme-gold">EDB</h1>
+        <div className="flex w-full items-center justify-between">
+          <h1 className="h1 font-bold text-xl text-theme-gold">EDB</h1>
+          <button
+            type="button"
+            onClick={() => handleNavigate("/home/notifications")}
+            aria-label="Notifications"
+            className="relative flex h-8 w-8 items-center justify-center rounded-full text-primary transition hover:bg-theme-gold/30"
+          >
+            <Bell className="h-5 w-5" />
+            {hasUnread && (
+              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-theme-cream" />
+            )}
+          </button>
+        </div>
       </SidebarHeader>
       <SidebarContent className="bg-theme-cream px-0">
         <SidebarGroup className="px-0">
@@ -131,11 +168,16 @@ export function AppSidebar() {
             <div className="endpoints flex flex-col">
               {endpoints.map((endp, i) => {
                 if (!canAccessRole(userRole, endp.role)) return;
+                const isActive = endp.path === activePath;
                 return (
                   <Button
                     key={endp.title + i}
                     onClick={() => handleNavigate(endp.path)}
-                    className="rounded-none py-7 flex flex-row bg-theme-gold/50 hover:bg-theme-gold/30"
+                    className={`rounded-none py-7 flex flex-row ${
+                      isActive
+                        ? "bg-theme-gold text-white"
+                        : "bg-theme-gold/50 hover:bg-theme-gold/30"
+                    }`}
                   >
                     <span className="text-primary">{endp.icon}</span>
                     <span className="ml-3 mr-auto">{endp.title}</span>
@@ -151,13 +193,6 @@ export function AppSidebar() {
         <PwaInstallButton />
         <div className="usr flex flex-col text-primary">
           <span>{user?.username}</span>
-          <Button
-            type="button"
-            onClick={() => handleNavigate("/auth/edit-profile")}
-            className=" text-sm text-theme-cream hover:bg-primary/70"
-          >
-            Manage account
-          </Button>
           <Button
             onClick={handleLogout}
             disabled={isLoggingOut}

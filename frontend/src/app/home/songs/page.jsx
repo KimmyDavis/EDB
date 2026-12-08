@@ -111,15 +111,7 @@ const Songs = () => {
       <div className="relative z-10">
         {/* header */}
         <div className="max-w-6xl mx-auto mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">Songs</h1>
-              <p className="text-sm text-slate-700 mt-1">
-                {canManageSongs
-                  ? "Manage and view all songs"
-                  : "Browse available songs"}
-              </p>
-            </div>
+          <div className="flex justify-end items-center mb-6">
             {canManageSongs && (
               <Button
                 onClick={() => router.push("/home/songs/song-editor/new")}

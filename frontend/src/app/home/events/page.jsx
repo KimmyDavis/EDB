@@ -186,15 +186,7 @@ const EventsPage = () => {
       <div className="relative z-10">
         {/* Header Section */}
         <div className="max-w-6xl mx-auto mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">All Events</h1>
-              <p className="text-sm text-slate-700 mt-1">
-                {canManageEvents
-                  ? "Manage and view all created events"
-                  : "Browse and join available events"}
-              </p>
-            </div>
+          <div className="flex justify-end items-center mb-6">
             {canManageEvents && (
               <Button
                 onClick={() => router.push("/home/events/create-event/new")}

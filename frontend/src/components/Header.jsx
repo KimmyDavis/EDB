@@ -2,11 +2,13 @@
 import { useRouter, usePathname } from "next/navigation";
 import useAuth from "@/hooks/use-auth";
 import { SidebarTrigger } from "./ui/sidebar";
-import { MenuIcon } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import Image from "next/image";
 import usePublicRoute from "@/hooks/use-public-route";
 import { authClient } from "@/lib/authClient";
+import useUnreadNotifications from "@/hooks/use-unread-notifications";
+import ProfileAvatar from "@/components/profile/ProfileAvatar";
 
 const isProjectorRoute = (pathname = "") =>
   /^\/home\/mass\/[^/]+\/projector-view\/?$/.test(pathname);
@@ -19,6 +21,9 @@ const Header = () => {
   const { isEditor } = useAuth();
   const { data, isPending } = authClient.useSession();
   const hasSession = !!data?.session;
+  const { hasUnread } = useUnreadNotifications({
+    enabled: hasSession && !isPublicRoute,
+  });
 
   if (isPublicRoute && (isPending || !hasSession)) return null;
   if (isProjectorRoute(pathname)) return null;
@@ -41,10 +46,24 @@ const Header = () => {
           isMobile ? "left-0" : "right-0"
         } backdrop-brightness-110 w-24 rotate-12`}
       />
-      <SidebarTrigger
-        className="z-10 pr-10 ml-auto"
-        icon={<MenuIcon className="scale-150" />}
-      />
+      <div className="z-10 ml-auto flex items-center gap-5 pr-5">
+        {data?.user && (
+          <ProfileAvatar
+            user={data.user}
+            size={38}
+            onClick={() => router.push("/home/profile")}
+          />
+        )}
+        <div className="relative">
+          <SidebarTrigger
+            icon={<Menu className="scale-150" />}
+            className="h-10 w-10 rounded-full cursor-pointer bg-theme-cream p-2 text-white shadow-sm ring-2 ring-white/30 hover:bg-theme-gold/90"
+          />
+          {hasUnread && (
+            <span className="pointer-events-none absolute right-0 top-0 h-2 w-2 rounded-full bg-red-500 ring-2 ring-theme-gold" />
+          )}
+        </div>
+      </div>
     </div>
   );
 };
