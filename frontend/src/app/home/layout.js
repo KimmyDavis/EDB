@@ -7,6 +7,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { authClient } from "@/lib/authClient";
 import { hasRequiredProfileInfo } from "@/constants/required-profile-info";
+import AppBootScreen from "@/components/AppBootScreen";
 
 const EVENT_PAGE = /^\/home\/events\/event\/[^/]+\/?$/;
 
@@ -25,11 +26,7 @@ export default function DashLayout({ children }) {
 
   // While the session is resolving, avoid flashing a blank chrome-less view.
   if (isEventPage && isPending) {
-    return (
-      <div className="main-cont relative min-h-screen w-full flex items-center justify-center bg-theme-gold/90">
-        <span className="loader from-css" />
-      </div>
-    );
+    return <AppBootScreen />;
   }
 
   // Focused, chrome-less view for non-authorized visitors on the event page.

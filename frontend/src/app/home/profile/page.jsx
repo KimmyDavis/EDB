@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/authClient";
+import AppBootScreen from "@/components/AppBootScreen";
 import ProfileHero from "@/components/profile/ProfileHero";
 import ProfileAvatarOverlay from "@/components/profile/ProfileAvatarOverlay";
 import ProfileInfoGrid from "@/components/profile/ProfileInfoGrid";
@@ -15,11 +15,7 @@ export default function ProfilePage() {
   const [avatarOpen, setAvatarOpen] = useState(false);
 
   if (isPending) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <LoaderCircle className="h-6 w-6 animate-spin text-theme-gold" />
-      </div>
-    );
+    return <AppBootScreen />;
   }
 
   if (!user) return null;

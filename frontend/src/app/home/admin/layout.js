@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/authClient";
 import { canAccessRole } from "@/lib/roles";
+import AppBootScreen from "@/components/AppBootScreen";
 
 export default function AdminLayout({ children }) {
   const router = useRouter();
@@ -16,11 +17,7 @@ export default function AdminLayout({ children }) {
   }, [isPending, hasAccess, router]);
 
   if (isPending) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <span className="loader from-css" />
-      </div>
-    );
+    return <AppBootScreen />;
   }
 
   if (!hasAccess) return null;

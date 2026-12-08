@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import usePublicRoute from "@/hooks/use-public-route";
 import { hasRequiredProfileInfo } from "@/constants/required-profile-info";
 import EmailVerification from "@/components/auth/emailVerification";
+import AppBootScreen from "@/components/AppBootScreen";
 import {
   sessionIsExpired,
   shouldRedirectToEditProfile,
@@ -108,12 +109,7 @@ export default function RequireAuth({ children }) {
   });
 
   if (isPending) {
-    return (
-      <div className="pending bg-theme-cream flex flex-col items-center justify-center w-screen h-screen">
-        <span className="loader from-css"></span>
-        <span className="info">Authenticating...</span>
-      </div>
-    );
+    return <AppBootScreen />;
   }
   if (error) {
     return (
@@ -152,12 +148,7 @@ export default function RequireAuth({ children }) {
     isRedirectingIncompleteProfile ||
     isRedirectingAuthedLogin
   ) {
-    return (
-      <div className="pending bg-theme-cream flex flex-col items-center justify-center w-screen h-screen">
-        <span className="loader from-css"></span>
-        <span className="info">Redirecting...</span>
-      </div>
-    );
+    return <AppBootScreen />;
   }
 
   return <>{children}</>;

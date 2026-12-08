@@ -25,9 +25,11 @@ import { Building } from "lucide-react";
 import { LayoutDashboard } from "lucide-react";
 import { Cake } from "lucide-react";
 import { Bell } from "lucide-react";
+import { Settings } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import usePublicRoute from "@/hooks/use-public-route";
 import useUnreadNotifications from "@/hooks/use-unread-notifications";
-import { PwaInstallButton } from "./PwaInstallButton";
 import { canAccessRole } from "@/lib/roles";
 import { ADMIN_HUB_PATH } from "@/constants/admin-actions";
 
@@ -81,6 +83,12 @@ const endpoints = [
     role: "media",
   },
   {
+    title: "Scripture of the Day",
+    path: "/home/scriptures",
+    icon: <BookOpen />,
+    role: "liturgy",
+  },
+  {
     title: "Admin Actions",
     path: ADMIN_HUB_PATH,
     icon: <LayoutDashboard />,
@@ -101,6 +109,17 @@ export function AppSidebar() {
   const { hasUnread } = useUnreadNotifications({
     enabled: hasSession && !isPublicRoute,
   });
+
+  const todayLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }),
+    [],
+  );
 
   const activePath = useMemo(() => {
     const matches = endpoints.filter((endp) =>
@@ -148,17 +167,31 @@ export function AppSidebar() {
       <SidebarHeader className="bg-theme-cream">
         <div className="flex w-full items-center justify-between">
           <h1 className="h1 font-bold text-xl text-theme-gold">EDB</h1>
-          <button
-            type="button"
-            onClick={() => handleNavigate("/home/notifications")}
-            aria-label="Notifications"
-            className="relative flex h-8 w-8 items-center justify-center rounded-full text-primary transition hover:bg-theme-gold/30"
-          >
-            <Bell className="h-5 w-5" />
-            {hasUnread && (
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-theme-cream" />
-            )}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => handleNavigate("/home/notifications")}
+              aria-label="Notifications"
+              className="relative flex h-8 w-8 items-center justify-center rounded-full text-primary transition hover:bg-theme-gold/30"
+            >
+              <Bell className="h-5 w-5" />
+              {hasUnread && (
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-theme-cream" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate("/home/settings")}
+              aria-label="Settings"
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-theme-gold/30 ${
+                pathname === "/home/settings"
+                  ? "bg-theme-gold/30 text-primary"
+                  : "text-primary"
+              }`}
+            >
+              <Settings className="h-5 w-5" />
+            </button>
+          </div>
         </div>
       </SidebarHeader>
       <SidebarContent className="bg-theme-cream px-0">
@@ -189,15 +222,17 @@ export function AppSidebar() {
         </SidebarGroup>
         <SidebarGroup />
       </SidebarContent>
-      <SidebarFooter className="bg-theme-cream">
-        <PwaInstallButton />
-        <div className="usr flex flex-col text-primary">
-          <span>{user?.username}</span>
+      <SidebarFooter className="bg-theme-cream p-0">
+        <div className="usr flex flex-col text-primary p-0">
+          <span className="text-base font-medium" suppressHydrationWarning>
+            {todayLabel}
+          </span>
           <Button
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="bg-theme-gold hover:bg-theme-gold/60 mt-5"
+            className="mt-5 gap-2 rounded-none justify-self-end py-6 text-base bg-theme-gold hover:bg-theme-gold/60"
           >
+            <LogOut className="h-4 w-4" />
             {isLoggingOut ? "Logging out..." : "Logout"}
           </Button>
         </div>

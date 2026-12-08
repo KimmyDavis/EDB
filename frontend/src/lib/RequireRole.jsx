@@ -4,6 +4,7 @@ import { authClient } from "./authClient";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { canAccessRole } from "@/lib/roles";
+import AppBootScreen from "@/components/AppBootScreen";
 
 export default function RequireRole({
   children,
@@ -17,12 +18,7 @@ export default function RequireRole({
   const hasAccess = canAccessRole(userRole, requiredRole);
 
   if (isPending) {
-    return (
-      <div className="pending bg-theme-cream flex flex-col items-center justify-center w-screen h-screen">
-        <span className="loader from-css"></span>
-        <span className="info">Checking permissions...</span>
-      </div>
-    );
+    return <AppBootScreen />;
   }
 
   if (error) {
