@@ -1,146 +1,112 @@
 "use client";
+
 import { useMemo } from "react";
-import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
-import { Music, Calendar, MapPin, Clock, AlertCircle, Eye } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useQueryMassQuery } from "@/features/mass/massApiSlice";
 import { useQueryEventsQuery } from "@/features/events/eventsApiSlice";
-import { getDisplayDescription } from "@/lib/eventDescription";
-import { authClient } from "@/lib/authClient";
-import MassShare from "@/components/massComponents/MassShare";
+import { useQueryScripturesQuery } from "@/features/scriptures/scripturesApiSlice";
+import { useQueryRealUsersQuery } from "@/features/users/usersApiSlice";
+import { useQuerySongOfTheDayQuery } from "@/features/songOfTheDay/songOfTheDayApiSlice";
+import {
+  getLegacyBirthdateParts,
+  isBirthdayToday,
+} from "@/lib/date-of-birth";
+import { isTestAccount } from "@/lib/admin-user-rules";
+import {
+  currentDate,
+  currentTimeMs,
+  localDayKey,
+  utcDayKey,
+} from "@/lib/date";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
+import MassCard from "@/components/dashboard/MassCard";
+import EventCard from "@/components/dashboard/EventCard";
+import WordOfTheDayCard from "@/components/dashboard/WordOfTheDayCard";
+import TodayBirthdaysStrip from "@/components/dashboard/TodayBirthdaysStrip";
+import SongOfTheDayCard from "@/components/dashboard/SongOfTheDayCard";
+
+const utcDay = (value) => {
+  const date = new Date(value);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+};
 
 export default function Home() {
   const router = useRouter();
-  const { data: authData } = authClient.useSession();
-  const userLanguage = authData?.user?.language || "english";
-  // Fetch masses and events
-  const {
-    data: massData,
-    isLoading: isMassLoading,
-    isError: isMassError,
-  } = useQueryMassQuery({});
+
+  const { data: massData, isLoading: isMassLoading, isError: isMassError } =
+    useQueryMassQuery({});
   const {
     data: eventsData,
     isLoading: isEventsLoading,
     isError: isEventsError,
     error,
   } = useQueryEventsQuery({});
-  let massesList = massData?.mass;
-  let eventsList = eventsData?.events;
+  const { data: scriptureData } = useQueryScripturesQuery();
+  const { data: usersData } = useQueryRealUsersQuery();
+  const { data: songData } = useQuerySongOfTheDayQuery();
 
-  const masses = useMemo(() => massesList || [], [massesList]);
-  const events = useMemo(() => eventsList || [], [eventsList]);
+  const masses = useMemo(() => massData?.mass || [], [massData]);
+  const events = useMemo(() => eventsData?.events || [], [eventsData]);
+  const scriptures = useMemo(
+    () => scriptureData?.scriptures || [],
+    [scriptureData],
+  );
+  const users = useMemo(() => usersData?.users || [], [usersData]);
 
-  // Get current date
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const todayKey = useMemo(() => utcDay(currentDate()), []);
+  const todayLocalKey = useMemo(() => localDayKey(currentDate()), []);
 
-  // Find the most recent mass whose date hasn't been exceeded
-  const currentMass = useMemo(() => {
-    const massesSorted = [...masses].sort((a, b) => {
-      const dateA = new Date(a.date);
-      const dateB = new Date(b.date);
-      return dateB - dateA;
-    });
-
-    return massesSorted.find((mass) => new Date(mass.date) >= today) || null;
-  }, [masses]);
-
-  // Find the previous most recent mass (before current)
-  const previousMass = useMemo(() => {
-    const massesSorted = [...masses].sort((a, b) => {
-      const dateA = new Date(a.date);
-      const dateB = new Date(b.date);
-      return dateB - dateA;
-    });
-
-    const currentIndex = massesSorted.findIndex(
-      (m) => m._id === currentMass?._id,
+  const { currentMass, previousMass } = useMemo(() => {
+    const sorted = [...masses].sort(
+      (a, b) => new Date(a.date) - new Date(b.date),
     );
-    return currentIndex >= 0 && currentIndex + 1 < massesSorted.length
-      ? massesSorted[currentIndex + 1]
-      : massesSorted[0];
-  }, [masses, currentMass]);
+    return {
+      currentMass: sorted.find((mass) => utcDay(mass.date) >= todayKey) || null,
+      previousMass:
+        [...sorted].reverse().find((mass) => utcDay(mass.date) < todayKey) ||
+        null,
+    };
+  }, [masses, todayKey]);
 
-  // Get top 3 upcoming events sorted by date, then deadline
   const upcomingEvents = useMemo(() => {
-    const now = new Date();
-    const futureEvents = events
-      ?.filter((event) => new Date(event.date) > now)
-      ?.sort((a, b) => {
-        const aDate = new Date(a.date);
-        const bDate = new Date(b.date);
-        if (aDate.getTime() !== bDate.getTime()) {
-          return aDate - bDate;
-        }
-        // If same date, sort by deadline
-        const aDeadline = new Date(a.deadline || a.date);
-        const bDeadline = new Date(b.deadline || b.date);
-        return aDeadline - bDeadline;
-      });
-
-    return futureEvents.slice(0, 3);
+    const now = currentTimeMs();
+    return events
+      .filter((event) => new Date(event.date).getTime() > now)
+      .sort((a, b) => {
+        const diff = new Date(a.date) - new Date(b.date);
+        if (diff !== 0) return diff;
+        return new Date(a.deadline || a.date) - new Date(b.deadline || b.date);
+      })
+      .slice(0, 3);
   }, [events]);
 
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
-  };
+  const wordOfTheDay = useMemo(
+    () =>
+      scriptures.find((entry) => utcDayKey(entry.date) === todayLocalKey) ||
+      null,
+    [scriptures, todayLocalKey],
+  );
 
-  const formatTime = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const todayBirthdays = useMemo(() => {
+    const now = currentDate();
+    return users
+      .filter((user) => !isTestAccount(user))
+      .filter((user) => {
+        if (isBirthdayToday(user?.dateOfBirth, now)) return true;
+        const legacy = getLegacyBirthdateParts(user?.birthdate);
+        return (
+          legacy &&
+          legacy.day === now.getDate() &&
+          legacy.month === now.getMonth()
+        );
+      });
+  }, [users]);
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.2,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        type: "spring",
-        stiffness: 100,
-        damping: 12,
-      },
-    },
-  };
-
-  const cardHoverVariants = {
-    idle: { y: 0 },
-    hover: {
-      y: -4,
-      transition: {
-        type: "spring",
-        stiffness: 300,
-        damping: 20,
-      },
-    },
-  };
-
-  const getMassRoute = (mass) => `/home/mass/${mass?._id || mass?.code || ""}`;
+  const song = songData?.song || null;
 
   return (
     <motion.div
@@ -161,318 +127,100 @@ export default function Home() {
         className="fixed top-0 left-0 w-full h-screen object-cover z-0"
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto space-y-12">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="flex items-center gap-3 mb-8"
-        >
-          <Music className="w-8 h-8 text-theme-gold" />
-          <h1 className="text-3xl md:text-4xl font-bold text-slate-900">
-            Dashboard
-          </h1>
-        </motion.div>
+      <div className="relative z-10 max-w-7xl mx-auto space-y-8">
+        <WordOfTheDayCard entry={wordOfTheDay} />
+        <TodayBirthdaysStrip users={todayBirthdays} />
 
-        {/* Recent Masses Section */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="grid md:grid-cols-2 gap-6"
-        >
-          {/* Current Mass */}
-          <motion.div variants={itemVariants}>
-            <h2 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-theme-gold" />
-              Current Mass
-            </h2>
+        {(isMassLoading || currentMass || previousMass) && (
+          <div className="grid md:grid-cols-2 gap-6">
             {isMassLoading ? (
-              <Card className="bg-[#fff5] border-slate-200/50 p-6">
-                <Skeleton className="h-32" />
-              </Card>
+              <>
+                <SkeletonCard />
+                <SkeletonCard />
+              </>
             ) : isMassError ? (
-              <Card className="bg-red-50/50 border-red-200 p-6">
-                <div className="flex items-center gap-3 text-red-700">
-                  <AlertCircle className="w-5 h-5" />
-                  <p className="text-sm font-medium">Error loading masses</p>
-                </div>
-              </Card>
-            ) : currentMass ? (
-              <motion.div
-                variants={cardHoverVariants}
-                initial="idle"
-                whileHover="hover"
-              >
-                <Card className="bg-[#fff5] border-theme-gold/30 hover:border-theme-gold/60 hover:shadow-lg transition-all p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <p className="text-xs font-semibold text-theme-gold uppercase tracking-wider">
-                        {formatDate(currentMass.date)}
-                      </p>
-                      <h3 className="text-xl font-bold text-slate-900 mt-1">
-                        {currentMass.title}
-                      </h3>
-                    </div>
-                    <MassShare massId={currentMass._id} iconOnly={true} />
-                  </div>
-
-                  <div className="space-y-2 text-sm text-slate-700">
-                    <div className="flex items-center gap-2">
-                      <Code2Icon className="w-4 h-4 text-theme-gold/70" />
-                      <span className="font-mono text-xs">
-                        {currentMass.code}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      className="bg-theme-gold hover:bg-theme-gold/90 text-white"
-                    >
-                      <Link
-                        href={getMassRoute(currentMass)}
-                        className="flex flex-row gap-1"
-                      >
-                        <Eye className="h-4 w-4" />
-                        Preview
-                      </Link>
-                    </Button>
-                  </div>
-
-                  <motion.div
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ delay: 0.3, duration: 0.5 }}
-                    className="mt-4 h-0.5 bg-linear-to-r from-theme-gold/20 to-transparent origin-left"
-                  />
-                </Card>
-              </motion.div>
+              <ErrorCard message="Error loading masses" />
             ) : (
-              <Card className="bg-slate-50/50 border-slate-200 p-6">
-                <div className="flex items-center gap-3 text-slate-600">
-                  <Calendar className="w-5 h-5" />
-                  <p className="text-sm font-medium">
-                    No upcoming masses scheduled
-                  </p>
-                </div>
-              </Card>
+              <>
+                {currentMass && (
+                  <section>
+                    <SectionHeading dotClass="bg-theme-gold" label="Upcoming Mass" />
+                    <MassCard mass={currentMass} variant="current" />
+                  </section>
+                )}
+                {previousMass && (
+                  <section>
+                    <SectionHeading dotClass="bg-slate-400" label="Previous Mass" />
+                    <MassCard mass={previousMass} variant="previous" />
+                  </section>
+                )}
+              </>
             )}
-          </motion.div>
+          </div>
+        )}
 
-          {/* Previous Mass */}
-          <motion.div variants={itemVariants}>
-            <h2 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-slate-400" />
-              Previous Mass
-            </h2>
-            {isMassLoading ? (
-              <Card className="bg-[#fff5] border-slate-200/50 p-6">
-                <Skeleton className="h-32" />
-              </Card>
-            ) : isMassError ? (
-              <Card className="bg-red-50/50 border-red-200 p-6">
-                <div className="flex items-center gap-3 text-red-700">
-                  <AlertCircle className="w-5 h-5" />
-                  <p className="text-sm font-medium">Error loading masses</p>
-                </div>
-              </Card>
-            ) : previousMass ? (
-              <motion.div
-                variants={cardHoverVariants}
-                initial="idle"
-                whileHover="hover"
-              >
-                <Card className="bg-[#fff5] border-slate-200/50 hover:border-slate-300 hover:shadow-lg transition-all p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        {formatDate(previousMass.date)}
-                      </p>
-                      <h3 className="text-xl font-bold text-slate-900 mt-1">
-                        {previousMass.title}
-                      </h3>
-                    </div>
-                    <MassShare massId={previousMass._id} iconOnly={true} />
-                  </div>
-
-                  <div className="space-y-2 text-sm text-slate-700">
-                    <div className="flex items-center gap-2">
-                      <Code2Icon className="w-4 h-4 text-slate-400" />
-                      <span className="font-mono text-xs">
-                        {previousMass.code}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="border-theme-gold/40 text-slate-800 hover:bg-theme-cream/40"
-                    >
-                      <Link
-                        href={getMassRoute(previousMass)}
-                        className="flex flex-row gap-1"
-                      >
-                        <Eye className="h-4 w-4" />
-                        Preview
-                      </Link>
-                    </Button>
-                  </div>
-
-                  <motion.div
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ delay: 0.3, duration: 0.5 }}
-                    className="mt-4 h-0.5 bg-linear-to-r from-slate-200/50 to-transparent origin-left"
-                  />
-                </Card>
-              </motion.div>
-            ) : (
-              <Card className="bg-slate-50/50 border-slate-200 p-6">
-                <div className="flex items-center gap-3 text-slate-600">
-                  <Calendar className="w-5 h-5" />
-                  <p className="text-sm font-medium">
-                    No previous mass available
-                  </p>
-                </div>
-              </Card>
-            )}
-          </motion.div>
-        </motion.div>
-
-        {/* Upcoming Events Section */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="space-y-4"
-        >
-          <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-theme-gold" />
-            Upcoming Events
-          </h2>
-
-          {isEventsLoading ? (
-            <div className="grid gap-4 md:grid-cols-3">
-              {[1, 2, 3].map((i) => (
-                <Card key={i} className="bg-[#fff5] border-slate-200/50 p-6">
-                  <Skeleton className="h-24" />
-                </Card>
-              ))}
-            </div>
-          ) : isEventsError && error.status !== 404 ? (
-            <Card className="bg-red-50/50 border-red-200 p-6">
-              <div className="flex items-center gap-3 text-red-700">
-                <AlertCircle className="w-5 h-5" />
-                <p className="text-sm font-medium">Error loading events</p>
+        {(isEventsLoading || upcomingEvents.length > 0) && (
+          <section className="space-y-4">
+            <SectionHeading dotClass="bg-theme-gold" label="Upcoming Events" />
+            {isEventsLoading ? (
+              <div className="grid gap-4 md:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                  <SkeletonCard key={i} />
+                ))}
               </div>
-            </Card>
-          ) : upcomingEvents.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-3">
-              {upcomingEvents.map((event, index) => {
-                const eventUrl =
-                  typeof window !== "undefined"
-                    ? `${window.location.origin}/home/events/event/${event._id}`
-                    : `/`;
-                return (
-                  <motion.div
+            ) : isEventsError && error?.status !== 404 ? (
+              <ErrorCard message="Error loading events" />
+            ) : (
+              <div className="grid gap-4 md:grid-cols-3">
+                {upcomingEvents.map((event, index) => (
+                  <EventCard
                     key={event._id}
-                    variants={itemVariants}
-                    custom={index}
-                  >
-                    <Card
-                      onClick={() => router.push(eventUrl)}
-                      className="bg-[#fff5] border border-slate-200/50 cursor-pointer overflow-hidden transition-all duration-200 hover:shadow-lg hover:border-theme-gold/60 hover:-translate-y-0.5 active:translate-y-0 p-5 h-full flex flex-col"
-                    >
-                      {event.banner && (
-                        <div className="relative mb-4 aspect-[3/1] w-full overflow-hidden rounded-md">
-                          <Image
-                            src={event.banner}
-                            alt={`${event.title} banner`}
-                            fill
-                            unoptimized
-                            sizes="(max-width: 768px) 100vw, 300px"
-                            className="object-cover"
-                          />
-                        </div>
-                      )}
-                      <div className="mb-4">
-                        <p className="text-xs font-semibold text-theme-gold uppercase tracking-wider">
-                          {formatDate(event.date)}
-                        </p>
-                        <h3 className="text-base font-bold text-slate-900 mt-2 line-clamp-2">
-                          {event.title}
-                        </h3>
-                      </div>
-
-                      <div className="space-y-2 text-xs text-slate-600 grow">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5 text-theme-gold/70 shrink-0" />
-                          <span>{formatDate(event.date)}</span>
-                        </div>
-
-                        {event.venue && (
-                          <div className="flex items-center gap-2">
-                            <MapPin className="w-3.5 h-3.5 text-theme-gold/70 shrink-0" />
-                            <span className="truncate">{event.venue}</span>
-                          </div>
-                        )}
-
-                        {event.deadline && (
-                          <div className="flex items-center gap-2 pt-1 border-t border-slate-200/50">
-                            <Clock className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                            <span className="text-orange-600 font-semibold">
-                              Deadline: {formatDate(event.deadline)}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <motion.div
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{ delay: 0.2 + index * 0.1, duration: 0.4 }}
-                        className="mt-4 h-0.5 bg-linear-to-r from-theme-gold/20 to-transparent origin-left"
-                      />
-                    </Card>
-                  </motion.div>
-                );
-              })}
-            </div>
-          ) : (
-            <Card className="bg-slate-50/50 border-slate-200 p-6">
-              <div className="flex items-center gap-3 text-slate-600">
-                <Calendar className="w-5 h-5" />
-                <p className="text-sm font-medium">No upcoming events</p>
+                    event={event}
+                    index={index}
+                    onOpen={() =>
+                      router.push(`/home/events/event/${event._id}`)
+                    }
+                  />
+                ))}
               </div>
-            </Card>
-          )}
-        </motion.div>
+            )}
+          </section>
+        )}
+
+        {song && (
+          <div className="grid md:grid-cols-2 gap-6">
+            <SongOfTheDayCard song={song} />
+          </div>
+        )}
       </div>
     </motion.div>
   );
 }
 
-// Icon component for mass code
-function Code2Icon(props) {
+function SectionHeading({ dotClass, label }) {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="m18 16 4-4-4-4" />
-      <path d="m6 8-4 4 4 4" />
-      <path d="M9.5 4h5" />
-    </svg>
+    <h2 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+      <div className={`w-2 h-2 rounded-full ${dotClass}`} />
+      {label}
+    </h2>
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <Card className="bg-[#fff5] border-slate-200/50 p-6">
+      <Skeleton className="h-24" />
+    </Card>
+  );
+}
+
+function ErrorCard({ message }) {
+  return (
+    <Card className="bg-red-50/50 border-red-200 p-6">
+      <div className="flex items-center gap-3 text-red-700">
+        <AlertCircle className="w-5 h-5" />
+        <p className="text-sm font-medium">{message}</p>
+      </div>
+    </Card>
   );
 }
