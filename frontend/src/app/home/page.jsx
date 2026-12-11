@@ -29,11 +29,6 @@ import WordOfTheDayCard from "@/components/dashboard/WordOfTheDayCard";
 import TodayBirthdaysStrip from "@/components/dashboard/TodayBirthdaysStrip";
 import SongOfTheDayCard from "@/components/dashboard/SongOfTheDayCard";
 
-const utcDay = (value) => {
-  const date = new Date(value);
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-};
-
 export default function Home() {
   const router = useRouter();
 
@@ -57,20 +52,46 @@ export default function Home() {
   );
   const users = useMemo(() => usersData?.users || [], [usersData]);
 
-  const todayKey = useMemo(() => utcDay(currentDate()), []);
   const todayLocalKey = useMemo(() => localDayKey(currentDate()), []);
 
-  const { currentMass, previousMass } = useMemo(() => {
-    const sorted = [...masses].sort(
-      (a, b) => new Date(a.date) - new Date(b.date),
-    );
-    return {
-      currentMass: sorted.find((mass) => utcDay(mass.date) >= todayKey) || null,
-      previousMass:
-        [...sorted].reverse().find((mass) => utcDay(mass.date) < todayKey) ||
-        null,
-    };
-  }, [masses, todayKey]);
+  const { featuredMasses, massLabel } = useMemo(() => {
+    const today = localDayKey(currentDate());
+    const withDay = (masses || [])
+      .filter((mass) => mass?.date)
+      .map((mass) => ({ mass, day: localDayKey(mass.date) }));
+
+    const todayMasses = withDay.filter((item) => item.day === today);
+    if (todayMasses.length) {
+      return {
+        featuredMasses: todayMasses
+          .map((item) => item.mass)
+          .sort((a, b) => new Date(a.date) - new Date(b.date)),
+        massLabel: "Today's Mass",
+      };
+    }
+
+    const future = withDay.filter((item) => item.day > today);
+    if (future.length) {
+      const earliest = future.map((item) => item.day).sort()[0];
+      return {
+        featuredMasses: future
+          .filter((item) => item.day === earliest)
+          .map((item) => item.mass)
+          .sort((a, b) => new Date(a.date) - new Date(b.date)),
+        massLabel: "Upcoming Mass",
+      };
+    }
+
+    if (!masses.length) return { featuredMasses: [], massLabel: null };
+
+    const latestUpdated = masses.reduce((latest, mass) => {
+      const a = new Date(latest.updatedAt || 0).getTime();
+      const b = new Date(mass.updatedAt || 0).getTime();
+      return b > a ? mass : latest;
+    }, masses[0]);
+
+    return { featuredMasses: [latestUpdated], massLabel: "Previous Mass" };
+  }, [masses]);
 
   const upcomingEvents = useMemo(() => {
     const now = currentTimeMs();
@@ -131,32 +152,39 @@ export default function Home() {
         <WordOfTheDayCard entry={wordOfTheDay} />
         <TodayBirthdaysStrip users={todayBirthdays} />
 
-        {(isMassLoading || currentMass || previousMass) && (
-          <div className="grid md:grid-cols-2 gap-6">
+        {(isMassLoading || featuredMasses.length > 0) && (
+          <section className="space-y-3">
             {isMassLoading ? (
-              <>
+              <div className="grid md:grid-cols-2 gap-6">
                 <SkeletonCard />
                 <SkeletonCard />
-              </>
+              </div>
             ) : isMassError ? (
               <ErrorCard message="Error loading masses" />
             ) : (
               <>
-                {currentMass && (
-                  <section>
-                    <SectionHeading dotClass="bg-theme-gold" label="Upcoming Mass" />
-                    <MassCard mass={currentMass} variant="current" />
-                  </section>
-                )}
-                {previousMass && (
-                  <section>
-                    <SectionHeading dotClass="bg-slate-400" label="Previous Mass" />
-                    <MassCard mass={previousMass} variant="previous" />
-                  </section>
-                )}
+                <SectionHeading
+                  dotClass={
+                    massLabel === "Previous Mass"
+                      ? "bg-slate-400"
+                      : "bg-theme-gold"
+                  }
+                  label={massLabel}
+                />
+                <div className="grid md:grid-cols-2 gap-6">
+                  {featuredMasses.map((mass) => (
+                    <MassCard
+                      key={mass._id || mass.code}
+                      mass={mass}
+                      variant={
+                        massLabel === "Previous Mass" ? "previous" : "current"
+                      }
+                    />
+                  ))}
+                </div>
               </>
             )}
-          </div>
+          </section>
         )}
 
         {(isEventsLoading || upcomingEvents.length > 0) && (
