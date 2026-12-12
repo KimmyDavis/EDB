@@ -43,6 +43,7 @@ import notificationsRoutes from "./routes/notificationsRoutes.js";
 import uploadsRoutes from "./routes/uploadsRoutes.js";
 import scripturesRoutes from "./routes/scripturesRoutes.js";
 import songOfTheDayRoutes from "./routes/songOfTheDayRoutes.js";
+import playlistsRoutes from "./routes/playlistsRoutes.js";
 app.use("/songs", songsRoutes);
 app.use("/mass", massRoutes);
 app.use("/events", eventsRoutes);
@@ -51,6 +52,7 @@ app.use("/notifications", notificationsRoutes);
 app.use("/uploads", uploadsRoutes);
 app.use("/scriptures", scripturesRoutes);
 app.use("/song-of-the-day", songOfTheDayRoutes);
+app.use("/playlists", playlistsRoutes);
 
 // register VAPID details for web push (no-op if keys are absent)
 configurePush();

@@ -56,6 +56,7 @@ export const apiSlice = createApi({
     "Notifications",
     "Scriptures",
     "SongOfTheDay",
+    "Playlists",
   ],
   endpoints: (builder) => ({}),
 });
