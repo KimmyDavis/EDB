@@ -37,7 +37,7 @@ const requireManager = async (req, res, next) => {
 };
 
 router.get("/", async (req, res) => {
-  const scriptures = await Scripture.find({}).sort({ date: 1 }).lean();
+  const scriptures = await Scripture.find({}).sort({ date: -1 }).lean();
   return res.status(200).json({ scriptures });
 });
 

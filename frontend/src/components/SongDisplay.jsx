@@ -149,8 +149,8 @@ const SongDisplay = ({
     <div
       className={
         cn(
-          className,
           "song-body w-max max-w-full flex flex-col p-2",
+          className,
           centered && "mx-auto",
         )
       }
