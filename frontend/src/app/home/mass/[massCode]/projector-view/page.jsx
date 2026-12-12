@@ -187,6 +187,10 @@ const ProjectorView = ({ params }) => {
     Math.max(visibleSections.length - 1, 0),
   );
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   if (!isAllowed) {
     return (
       <div className="relative bg-theme-gold/90 min-h-screen">
@@ -341,11 +345,13 @@ const ProjectorView = ({ params }) => {
   const goToPrevious = () => {
     setShowTitleScreen(false);
     setActiveIndex((i) => Math.max(0, i - 1));
+    scrollToTop();
   };
 
   const goToNext = () => {
     setShowTitleScreen(false);
     setActiveIndex((i) => Math.min(visibleSections.length - 1, i + 1));
+    scrollToTop();
   };
 
   return (

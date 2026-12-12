@@ -28,7 +28,8 @@ import { Bell } from "lucide-react";
 import { Settings } from "lucide-react";
 import { LogOut } from "lucide-react";
 import { BookOpen } from "lucide-react";
-import usePublicRoute from "@/hooks/use-public-route";
+import { ListMusic } from "lucide-react";
+import usePublicRoute, { isProjectorRoutePath } from "@/hooks/use-public-route";
 import useUnreadNotifications from "@/hooks/use-unread-notifications";
 import { canAccessRole } from "@/lib/roles";
 import { ADMIN_HUB_PATH } from "@/constants/admin-actions";
@@ -56,6 +57,12 @@ const endpoints = [
     title: "Songs",
     path: "/home/songs",
     icon: <Music />,
+    role: "user",
+  },
+  {
+    title: "Playlists",
+    path: "/home/playlists",
+    icon: <ListMusic />,
     role: "user",
   },
   {
@@ -133,7 +140,7 @@ export function AppSidebar() {
   }, [pathname]);
 
   if (isPublicRoute && (isPending || !hasSession)) return null;
-  if (/^\/home\/mass\/[^/]+\/projector-view\/?$/.test(pathname)) return null;
+  if (isProjectorRoutePath(pathname)) return null;
 
   const handleNavigate = (path) => {
     router.push(path);

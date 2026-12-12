@@ -9,7 +9,15 @@ export function isPublicRoutePath(pathname = "") {
     pathname === "/auth/forgot-password" ||
     /^\/home\/mass\/[^/]+\/?$/.test(pathname) ||
     /^\/home\/mass\/view-mass\/[^/]+\/?$/.test(pathname) ||
+    /^\/home\/playlists\/[^/]+\/?$/.test(pathname) ||
     /^\/home\/events\/event\/[^/]+\/?$/.test(pathname)
+  );
+}
+
+export function isProjectorRoutePath(pathname = "") {
+  return (
+    /^\/home\/mass\/[^/]+\/projector-view\/?$/.test(pathname) ||
+    /^\/home\/playlists\/[^/]+\/projector-view\/?$/.test(pathname)
   );
 }
 

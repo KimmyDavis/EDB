@@ -5,13 +5,10 @@ import { SidebarTrigger } from "./ui/sidebar";
 import { Menu } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import Image from "next/image";
-import usePublicRoute from "@/hooks/use-public-route";
+import usePublicRoute, { isProjectorRoutePath } from "@/hooks/use-public-route";
 import { authClient } from "@/lib/authClient";
 import useUnreadNotifications from "@/hooks/use-unread-notifications";
 import ProfileAvatar from "@/components/profile/ProfileAvatar";
-
-const isProjectorRoute = (pathname = "") =>
-  /^\/home\/mass\/[^/]+\/projector-view\/?$/.test(pathname);
 
 const Header = () => {
   const isMobile = useIsMobile();
@@ -26,7 +23,7 @@ const Header = () => {
   });
 
   if (isPublicRoute && (isPending || !hasSession)) return null;
-  if (isProjectorRoute(pathname)) return null;
+  if (isProjectorRoutePath(pathname)) return null;
 
   return (
     <div className="relative overflow-hidden bg-theme-gold w-full h-16 text-primary-foreground flex flex-row items-center py-12 select-none">
