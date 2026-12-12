@@ -1,6 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
+import Image from "next/image";
 import { LoaderCircle, ListMusic, Projector } from "lucide-react";
 import { authClient } from "@/lib/authClient";
 import { canAccessRole } from "@/lib/roles";
@@ -21,20 +22,34 @@ export default function PlaylistDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <LoaderCircle className="h-6 w-6 animate-spin text-theme-gold" />
+      <div className="relative flex min-h-screen items-center justify-center bg-theme-gold/90">
+        <Image
+          loading="eager"
+          src="/images/backgrounds/grid-noise.png"
+          alt="grid noise image background"
+          width={1200}
+          height={1200}
+          className="fixed top-0 left-0 z-0 h-full w-full object-cover"
+        />
+        <LoaderCircle className="relative z-10 h-8 w-8 animate-spin text-white" />
       </div>
     );
   }
 
   if (!playlist) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
-        <Card className="bg-[#fff5]">
-          <CardContent className="pt-6 text-slate-700">
-            Playlist not found.
-          </CardContent>
-        </Card>
+      <div className="relative flex min-h-screen items-center justify-center bg-theme-gold/90">
+        <Image
+          loading="eager"
+          src="/images/backgrounds/grid-noise.png"
+          alt="grid noise image background"
+          width={1200}
+          height={1200}
+          className="fixed top-0 left-0 z-0 h-full w-full object-cover"
+        />
+        <div className="relative z-10 rounded-2xl border border-white/50 bg-[#fff6] p-6 text-center">
+          <p className="text-slate-700">Playlist not found.</p>
+        </div>
       </div>
     );
   }
@@ -42,9 +57,42 @@ export default function PlaylistDetailPage() {
   const songs = (playlist.songs || []).filter((entry) => entry?.songId);
 
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+    <div className="relative min-h-screen bg-theme-gold/90 p-4 sm:p-6">
+      <Image
+        loading="eager"
+        src="/images/backgrounds/grid-noise.png"
+        alt="grid noise image background"
+        width={1200}
+        height={1200}
+        className="fixed top-0 left-0 z-0 h-full w-full object-cover"
+      />
+
+      <div className="sticky top-4 right-4 sm:top-6 sm:right-6 w-full z-30">
+        <div className="flex items-center justify-end gap-2">
+          {canManage && (
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={() =>
+                router.push(`/home/playlists/${playlist._id}/projector-view`)
+              }
+              aria-label="Open projector view"
+              title="Open projector view"
+              className="bg-theme-cream border-theme-gold"
+            >
+              <Projector size={16} />
+            </Button>
+          )}
+          <PlaylistShare
+            playlistId={playlist._id}
+            iconOnly={true}
+            className="bg-theme-cream border-theme-gold ml-auto"
+          />
+        </div>
+      </div>
+
+      <main className="relative z-10 max-w-5xl mx-auto pt-7 sm:pt-16">
+        <div className="mb-4">
           <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
             <ListMusic className="h-5 w-5 text-theme-gold" />
             {playlist.title}
@@ -55,22 +103,6 @@ export default function PlaylistDetailPage() {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <PlaylistShare playlistId={playlist._id} />
-          {canManage && (
-            <Button
-              type="button"
-              className="flex items-center gap-1 bg-theme-gold hover:bg-theme-gold/90"
-              onClick={() =>
-                router.push(`/home/playlists/${playlist._id}/projector-view`)
-              }
-            >
-              <Projector className="h-4 w-4" />
-              Projector
-            </Button>
-          )}
-        </div>
-      </div>
 
       {songs.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-8 text-center text-slate-700">
@@ -93,6 +125,7 @@ export default function PlaylistDetailPage() {
           ))}
         </div>
       )}
+      </main>
     </div>
   );
 }
